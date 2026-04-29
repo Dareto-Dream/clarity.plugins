@@ -1,0 +1,11 @@
+{
+  "id": "com.clarity.writing-stats",
+  "name": "Writing Stats",
+  "version": "1.0.0",
+  "permissions": ["document.read", "document.metadata", "editor.commands", "editor.insert"],
+  "entrypoints": {
+    "editor": "./editor.html"
+  },
+  "stages": ["refine", "reflect"],
+  "api_version": "1"
+}

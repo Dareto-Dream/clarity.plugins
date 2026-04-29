@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <script src="/clarity-plugin.js"></script>
+</head>
+<body>
+<script>
+  async function main() {
+    const clarity = await window.ClarityPlugin.connect();
+
+    await clarity.registerSlashCommand({
+      id: "writing-stats-word-freq",
+      title: "Word frequency",
+      description: "Insert a report of the top 10 most-used words",
+      run: async () => {
+        const text = await clarity.getDocumentText();
+        const report = buildFrequencyReport(text);
+        await clarity.insertContent(report);
+      },
+    });
+
+    await clarity.registerSlashCommand({
+      id: "writing-stats-reading-time",
+      title: "Reading time",
+      description: "Insert an estimated reading time for this document",
+      run: async () => {
+        const meta = await clarity.getDocumentMeta();
+        const minutes = Math.max(1, Math.round(meta.wordCount / 238));
+        await clarity.insertContent(
+          `Estimated reading time: ${minutes} min (${meta.wordCount} words)`
+        );
+      },
+    });
+  }
+
+  function buildFrequencyReport(text) {
+    const STOPWORDS = new Set([
+      "a","an","the","and","or","but","in","on","at","to","for","of","with",
+      "is","was","are","were","be","been","being","have","has","had","do","does",
+      "did","will","would","could","should","may","might","that","this","it",
+      "i","you","he","she","we","they","their","its","not","as","by","from",
+      "so","if","about","which","when","who","how","all","also","just","up","out",
+    ]);
+
+    const words = text
+      .toLowerCase()
+      .replace(/[^a-z'\-\s]/g, " ")
+      .split(/\s+/)
+      .filter((w) => w.length > 2 && !STOPWORDS.has(w));
+
+    const freq = {};
+    for (const word of words) {
+      freq[word] = (freq[word] || 0) + 1;
+    }
+
+    const top = Object.entries(freq)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10);
+
+    if (top.length === 0) return "No significant words found.";
+
+    const lines = top.map(([word, count], i) =>
+      `${i + 1}. ${word} (${count})`
+    );
+    return "Top words:\n" + lines.join("\n");
+  }
+
+  main().catch(console.error);
+</script>
+</body>
+</html>
